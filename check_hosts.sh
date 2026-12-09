@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
 
-while read -r ip host rest; do
-  if [ -z "$ip" ] || [[ "$ip" == \#* ]]; then
-    continue
-  fi
+verifica_dns() {
+  local host="$1"
+  local ip="$2"
+  local dns="$3"
 
-  if [[ "$ip" == *:* ]]; then
-    echo "INFO (IPv6): $ip -> $host"
-    continue
-  fi
+  local raspuns
+  raspuns=$(dig +short @"$dns" "$host" A)
 
-  if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-    IFS='.' read -r a b c d <<< "$ip"
-    if [ "$a" -le 255 ] && [ "$b" -le 255 ] && [ "$c" -le 255 ] && [ "$d" -le 255 ]; then
-      echo "VALID IPv4: $ip -> $host"
-    else
-      echo "INVALID IPv4: $ip -> $host"
-    fi
+  if echo "$raspuns" | grep -qx "$ip"; then
+    return 0
   else
-    echo "INVALID IPv4: $ip -> $host"
+    return 1
+  fi
+}
+
+DNS_SERVER="${1:-8.8.8.8}"
+
+while read -r ip host rest; do
+  if [ -z "$ip" ] || [[ "$ip" == \#* ]] || [ -z "$host" ]; then
+    continue
+  fi
+
+  if [[ "$ip" == *:* ]] || [[ "$ip" == 127.* ]]; then
+    echo "SKIP: $ip ($host)"
+    continue
+  fi
+
+  if verifica_dns "$host" "$ip" "$DNS_SERVER"; then
+    echo "OK DNS ($DNS_SERVER): $host -> $ip"
+  else
+    echo "DIFERIT / NEGASIT pe $DNS_SERVER: $host -> $ip"
   fi
 done < /etc/hosts
