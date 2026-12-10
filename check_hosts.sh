@@ -33,3 +33,6 @@ while read -r ip host rest; do
     echo "DIFERIT / NEGASIT pe $DNS_SERVER: $host -> $ip"
   fi
 done < /etc/hosts
+
+echo "Modificat de Maria Matei"
+
